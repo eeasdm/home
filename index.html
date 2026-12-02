@@ -719,6 +719,7 @@ function cell(k,r,fm){const v=r[k],l=esc(fm[k].l),id=cat.id;
  if(k==='_sz'){const t=kindOf(r)==='STS'?(r.samp!=null&&r.samp!==''?r.samp+' A':''):(r.kva!=null&&r.kva!==''?r.kva+' kVA':'');return t?`<td data-l="${l}">${esc(t)}</td>`:'<td class="e"></td>'}
  if(k==='_rel'){const t=relTxt(r);return t?`<td data-l="${l}">${esc(t)}</td>`:'<td class="e"></td>'}
  if(k==='_slots')return`<td data-l="${l}">${slotCell(r)}</td>`;
+ if(k==='_upd'){return r._upd?`<td data-l="${l}">${esc(fmtT(r._upd))}${r._by?`<div class="mu" style="margin:0">โดย ${esc(r._by)}</div>`:''}</td>`:`<td class="e" data-l="${l}"></td>`}
  if(k==='_cp'){const p=compl(id,r);return`<td data-l="${l}" class="${p>=100?'ok':'mu'}">${p}%</td>`}
  if(k==='_al'){const a=alerts(id,r);return a.length?`<td class="bd" data-l="${l}">⚠ ${esc(a.join(' · '))}</td>`:'<td class="e"></td>'}
  if(v==null||v==='')return`<td class="e" data-l="${l}"></td>`;const c=((k==='bad'&&v>0)||(k==='status'&&v!=='ปกติ'))?' class="bd"':'';return`<td${c} data-l="${l}">${esc(v)}</td>`}
@@ -799,7 +800,7 @@ function render0(){
  syn();renderAuth();
  $('#nav').innerHTML=`<button class="${cat===HOME?'on':''}" data-c="home">${ico('home')}สรุปข้อมูล</button><button class="${cat===MAPV?'on':''}" data-c="map">${ico('map')}แผนที่</button>`+CATS.map(c=>`<button class="${c===cat?'on':''}" data-c="${c.id}">${ico(c.id)}${c.name}<b>${DATA[c.id].length}</b></button>`).join('')+`<button class="${cat===MASTER?'on':''}" data-c="master">${ico('master')}สถานที่<b>${DATA.places.length}</b></button>`;
  $('#home').hidden=cat!==HOME;$('#mapv').hidden=cat!==MAPV;$('#std').hidden=cat===MASTER||cat===HOME||cat===MAPV;$('#mst').hidden=cat!==MASTER;if(cat===HOME){renderHome();return}if(cat===MAPV){renderMap();return}if(cat===MASTER){renderMaster();return}
- const f=cat.fields,fm=Object.fromEntries(f.map(x=>[x.k,x]));fm._slots={l:'ช่องใช้/เหลือ'};fm._ld={l:'โหลดรวม (VA)'};fm._lst={l:'กระแสแต่ละเฟส / CB Main (A)'};fm._meas={l:'กระแสวัดจริง (A) / วันที่'};fm._imb={l:'สมดุลเฟส'};fm._cp={l:'ครบถ้วน'};{const P=fx();fm._hrs={l:'จ่ายไฟได้ (ชม.)'};fm._s24={l:'ผ่าน '+P.h24+' ชม.'};fm._s72={l:'ผ่าน '+P.h72+' ชม.'};fm._add={l:'ต้องเติมถึง '+P.h72+' ชม. (ลิตร)'}}fm._al={l:'แจ้งเตือน'};fm._kind={l:'ประเภท'};fm._bm={l:'ยี่ห้อ / รุ่น'};fm._sz={l:'ขนาด'};fm._rel={l:upsTab==='UPS'?'จ่ายผ่าน STS':upsTab==='STS'?'รับไฟจาก UPS':'UPS ↔ STS'};
+ const f=cat.fields,fm=Object.fromEntries(f.map(x=>[x.k,x]));fm._slots={l:'ช่องใช้/เหลือ'};fm._ld={l:'โหลดรวม (VA)'};fm._lst={l:'กระแสแต่ละเฟส / CB Main (A)'};fm._meas={l:'กระแสวัดจริง (A) / วันที่'};fm._imb={l:'สมดุลเฟส'};fm._cp={l:'ครบถ้วน'};{const P=fx();fm._hrs={l:'จ่ายไฟได้ (ชม.)'};fm._s24={l:'ผ่าน '+P.h24+' ชม.'};fm._s72={l:'ผ่าน '+P.h72+' ชม.'};fm._add={l:'ต้องเติมถึง '+P.h72+' ชม. (ลิตร)'}}fm._al={l:'แจ้งเตือน'};fm._upd={l:'อัพเดทล่าสุด / โดย'};fm._kind={l:'ประเภท'};fm._bm={l:'ยี่ห้อ / รุ่น'};fm._sz={l:'ขนาด'};fm._rel={l:upsTab==='UPS'?'จ่ายผ่าน STS':upsTab==='STS'?'รับไฟจาก UPS':'UPS ↔ STS'};
  const rows=sorted(cat.id);
  $('#kt').hidden=cat.id!=='ups';
  if(cat.id==='ups'){const n={'':rows.length,UPS:0,STS:0};rows.forEach(r=>n[kindOf(r)]++);$('#kt').innerHTML=[['','ทั้งหมด'],['UPS','UPS'],['STS','STS']].map(([k,l])=>`<button class="btn${upsTab===k?'':' g'}" data-k="${k}">${l} ${n[k]}</button>`).join('')}
@@ -818,14 +819,14 @@ function render0(){
  sh.forEach(r=>{const g=r[gk]??'(ไม่ระบุ)';if(!map.has(g))map.set(g,[]);map.get(g).push(r)});
  if(!OPEN[cat.id]&&rows.length)OPEN[cat.id]=new Set(rows.length<=40?[...map.keys()]:[...map.keys()].slice(0,1));
  const op=OPEN[cat.id]||new Set(),force=!!(q||fv||onlyAl||SITEF);
- const cols=cat.id==='ups'?upsCols():cat.list;const thead='<thead><tr><th>#</th>'+cols.map(k=>{const L=fm[k].l,S=cat.id==='loadcenter'?LCSH[k]||LCSH[L]:null;return S?`<th title="${esc(L)}">${S}</th>`:`<th>${esc(L)}</th>`}).join('')+'<th>รูป</th></tr></thead>';
+ const gnTbl=cat.id==='generator',cols=cat.id==='ups'?upsCols():gnTbl?cat.list.filter(k=>!['f4','_add','_al'].includes(k)).concat('_upd'):cat.list;const thead='<thead><tr>'+(gnTbl?'':'<th>#</th>')+cols.map(k=>{const L=fm[k].l,S=cat.id==='loadcenter'?LCSH[k]||LCSH[L]:null;return S?`<th title="${esc(L)}">${S}</th>`:`<th>${esc(L)}</th>`}).join('')+(gnTbl?'':'<th>รูป</th>')+'</tr></thead>';
  let html='';
  map.forEach((arr,g)=>{
   if(sub)arr.sort((a,b)=>sub(a).localeCompare(sub(b),'th',{numeric:true}));
   let last=null,i=0,body='';
   arr.forEach(r=>{const s=sub?sub(r):null;if(s!==last){if(s!==null)body+=`<tr class="sh"><td colspan="30">${esc(s)}</td></tr>`;last=s}
    const np=(r._ph||[]).length,lk=!!r._link;
-   body+=`<tr data-id="${r._id}"${cat.id==='ups'&&r.st==='ไม่ได้ใช้งาน'?' class="ina"':''}><td class="n mu">${++i}</td>`+cols.map(k=>cell(k,r,fm)).join('')+((np||lk)?`<td class="mu" data-l="รูป">${lk?'🔗 ':''}${np?np+' รูป':''}</td>`:'<td class="e"></td>');
+   body+=`<tr data-id="${r._id}"${cat.id==='ups'&&r.st==='ไม่ได้ใช้งาน'?' class="ina"':''}>${gnTbl?'':'<td class="n mu">'+(++i)+'</td>'}`+cols.map(k=>cell(k,r,fm)).join('')+(gnTbl?'':(np||lk)?`<td class="mu" data-l="รูป">${lk?'🔗 ':''}${np?np+' รูป':''}</td>`:'<td class="e"></td>');
    body+='</tr>'});
   html+=`<details class="grp" data-g="${esc(g)}"${force||op.has(g)?' open':''}><summary><span>${esc(g)}</span><span class="pill">${arr.length}</span></summary><div class="tw"><table>${thead}<tbody>${body}</tbody></table></div></details>`;
  });
