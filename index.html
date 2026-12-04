@@ -709,7 +709,9 @@ async function gfill(){const Ls=GX();if(!Ls.length||!await ok('เติม % �
  try{for(const [r,u] of Ls){const d={...u,_upd:Date.now(),_by:me||'นำเข้าจาก Excel'};if(db)await db.collection('generator').doc(r._id).update(d);else Object.assign(r,d)}render()}catch(e){say('เติมข้อมูลไม่สำเร็จ: '+errTx(e))}}
 
 const ckU=r=>(r._ck||[]).filter(c=>ckSt(c.st)==='ON').length;
-function slotCell(r){const ck=r._ck||[],t=+r.f9||0;if(!ck.length)return`<span class="mu">ยังไม่ระบุช่อง</span>`;const u=ckU(r),m=t-u;return`ใช้ ${u}/${t} · <b class="${m<=0?'bd':'ok'}">เหลือ ${m}</b>`}
+/* นับสถานะรายช่อง: ON/OFF ตามสถานะวงจร (เบรกเกอร์ 2P/3P นับตามจำนวนช่องที่ใช้) · ว่าง = วงจรที่ตั้งสถานะ "ว่าง" + ช่องที่ยังไม่มีวงจรในจำนวนลูกย่อยทั้งหมด */
+function slotSt(r){const ck=r._ck||[],t=+r.f9||0,n={ON:0,OFF:0,'ว่าง':0},occ=new Set();ck.forEach(c=>{const nums=ckts(c.no);nums.forEach(x=>occ.add(x));const w=nums.length||poleN(c),s=ckSt(c.st);if(s==='ON'||s==='OFF'||s==='ว่าง')n[s]+=w});for(let i=1;i<=t;i++)if(!occ.has(i))n['ว่าง']++;return n}
+function slotCell(r){if(!(r._ck||[]).length)return`<span class="mu">ยังไม่ระบุช่อง</span>`;const n=slotSt(r),a=[];if(n.ON)a.push(`<b class="ok">ON ${n.ON}</b>`);if(n.OFF)a.push(`<b class="bd">OFF ${n.OFF}</b>`);if(n['ว่าง'])a.push(`<b>ว่าง ${n['ว่าง']}</b>`);return a.join(' · ')||'—'}
 function cell(k,r,fm){const v=r[k],l=esc(fm[k].l),id=cat.id;
  if(k==='_meas'){const m=lmeas(r);if(!m)return`<td class="e" data-l="${l}"></td>`;let dt='';if(r.md){const q=new Date(r.md);dt=isNaN(q)?r.md:q.toLocaleDateString('th-TH')}const ok=m.cl==='ok',un=m.cl==='mu';return`<td data-l="${l}" title="${esc(m.msgs.join(' · '))}"><b class="${ok?'ok':un?'mu':'bd'}">${(+r.f7===1?[r.ma]:[r.ma,r.mb,r.mc]).map(x=>x===null||x===undefined||x===''?'-':String(Math.round(va(x)*10)/10)).join(' / ')} A</b>`+(dt?`<div class="mu" style="margin:0">${dt}</div>`:'')+'</td>'}
  if(['_ld','_lst','_imb'].includes(k)){const c=lcalc(r);let t='',cl='';if(k==='_ld'&&c.has)t=f0(c.tot);else if(k==='_lst'&&c.has){const ph=c.ph===1?['A']:PHN;return`<td data-l="${l}" style="min-width:190px">`+(c.main?ph.map(p=>gauge(c.ph===1?'รวม':p,c.I[p],c.main,1)).join(''):'<span class="mu">ยังไม่ทราบ CB Main</span>')+'</td>'}else if(k==='_imb'&&c.imbS){t=c.imbS+' '+f1(c.imb)+'%';cl=lcCls(c.imbS)}return t?`<td class="${cl}" data-l="${l}">${esc(t)}</td>`:`<td class="e" data-l="${l}"></td>`}
@@ -800,7 +802,7 @@ function render0(){
  syn();renderAuth();
  $('#nav').innerHTML=`<button class="${cat===HOME?'on':''}" data-c="home">${ico('home')}สรุปข้อมูล</button><button class="${cat===MAPV?'on':''}" data-c="map">${ico('map')}แผนที่</button>`+CATS.map(c=>`<button class="${c===cat?'on':''}" data-c="${c.id}">${ico(c.id)}${c.name}<b>${DATA[c.id].length}</b></button>`).join('')+`<button class="${cat===MASTER?'on':''}" data-c="master">${ico('master')}สถานที่<b>${DATA.places.length}</b></button>`;
  $('#home').hidden=cat!==HOME;$('#mapv').hidden=cat!==MAPV;$('#std').hidden=cat===MASTER||cat===HOME||cat===MAPV;$('#mst').hidden=cat!==MASTER;if(cat===HOME){renderHome();return}if(cat===MAPV){renderMap();return}if(cat===MASTER){renderMaster();return}
- const f=cat.fields,fm=Object.fromEntries(f.map(x=>[x.k,x]));fm._slots={l:'ช่องใช้/เหลือ'};fm._ld={l:'โหลดรวม (VA)'};fm._lst={l:'กระแสแต่ละเฟส / CB Main (A)'};fm._meas={l:'กระแสวัดจริง (A) / วันที่'};fm._imb={l:'สมดุลเฟส'};fm._cp={l:'ครบถ้วน'};{const P=fx();fm._hrs={l:'จ่ายไฟได้ (ชม.)'};fm._s24={l:'ผ่าน '+P.h24+' ชม.'};fm._s72={l:'ผ่าน '+P.h72+' ชม.'};fm._add={l:'ต้องเติมถึง '+P.h72+' ชม. (ลิตร)'}}fm._al={l:'แจ้งเตือน'};fm._upd={l:'อัพเดทล่าสุด / โดย'};fm._kind={l:'ประเภท'};fm._bm={l:'ยี่ห้อ / รุ่น'};fm._sz={l:'ขนาด'};fm._rel={l:upsTab==='UPS'?'จ่ายผ่าน STS':upsTab==='STS'?'รับไฟจาก UPS':'UPS ↔ STS'};
+ const f=cat.fields,fm=Object.fromEntries(f.map(x=>[x.k,x]));fm._slots={l:'ON / OFF / ว่าง'};fm._ld={l:'โหลดรวม (VA)'};fm._lst={l:'กระแสแต่ละเฟส / CB Main (A)'};fm._meas={l:'กระแสวัดจริง (A) / วันที่'};fm._imb={l:'สมดุลเฟส'};fm._cp={l:'ครบถ้วน'};{const P=fx();fm._hrs={l:'จ่ายไฟได้ (ชม.)'};fm._s24={l:'ผ่าน '+P.h24+' ชม.'};fm._s72={l:'ผ่าน '+P.h72+' ชม.'};fm._add={l:'ต้องเติมถึง '+P.h72+' ชม. (ลิตร)'}}fm._al={l:'แจ้งเตือน'};fm._upd={l:'อัพเดทล่าสุด / โดย'};fm._kind={l:'ประเภท'};fm._bm={l:'ยี่ห้อ / รุ่น'};fm._sz={l:'ขนาด'};fm._rel={l:upsTab==='UPS'?'จ่ายผ่าน STS':upsTab==='STS'?'รับไฟจาก UPS':'UPS ↔ STS'};
  const rows=sorted(cat.id);
  $('#kt').hidden=cat.id!=='ups';
  if(cat.id==='ups'){const n={'':rows.length,UPS:0,STS:0};rows.forEach(r=>n[kindOf(r)]++);$('#kt').innerHTML=[['','ทั้งหมด'],['UPS','UPS'],['STS','STS']].map(([k,l])=>`<button class="btn${upsTab===k?'':' g'}" data-k="${k}">${l} ${n[k]}</button>`).join('')}
@@ -937,7 +939,7 @@ async function upload(e){
   if(st)st.textContent=fs.length?'อัพโหลดเสร็จแล้ว — กด "บันทึก" เพื่อบันทึกรูปกับรายการนี้':'';e.target.value='';
 }
 // ===== ป้ายตู้ Load Schedule (.docx) =====
-const LCSH={f8:'CB Main (A)',f9:'ลูกย่อย',_slots:'ช่อง ใช้/เหลือ',_ld:'โหลดรวม (VA)',_lst:'กระแสเฟส / CB (A)',_meas:'วัดจริง',_imb:'สมดุลเฟส'};
+const LCSH={f8:'CB Main (A)',f9:'ลูกย่อย',_slots:'ON / OFF / ว่าง',_ld:'โหลดรวม (VA)',_lst:'กระแสเฟส / CB (A)',_meas:'วัดจริง',_imb:'สมดุลเฟส'};
 function lmeas(r){const P=LSP,ph=+r.f7===1?[['A','ma']]:[['A','ma'],['B','mb'],['C','mc']],v=ph.map(x=>[x[0],r[x[1]]===null||r[x[1]]===undefined||r[x[1]]===''?null:va(r[x[1]])]).filter(x=>x[1]!==null);
  if(!v.length)return null;const main=va(r.f8),I=v.map(x=>x[1]),mx=Math.max(...I),o={v,main,mx,msgs:[],st:'ปกติ',cl:'ok'};
  const up=(s,c)=>{const rk={ok:0,wn:1,bd:2};if(rk[c]>rk[o.cl]){o.st=s;o.cl=c}};
