@@ -819,7 +819,7 @@ function render0(){
  sh.forEach(r=>{const g=r[gk]??'(ไม่ระบุ)';if(!map.has(g))map.set(g,[]);map.get(g).push(r)});
  if(!OPEN[cat.id]&&rows.length)OPEN[cat.id]=new Set(rows.length<=40?[...map.keys()]:[...map.keys()].slice(0,1));
  const op=OPEN[cat.id]||new Set(),force=!!(q||fv||onlyAl||SITEF);
- const gnTbl=cat.id==='generator',cols=cat.id==='ups'?upsCols():gnTbl?cat.list.filter(k=>!['f4','_add','_al'].includes(k)).concat('_upd'):cat.list;const thead='<thead><tr>'+(gnTbl?'':'<th>#</th>')+cols.map(k=>{const L=fm[k].l,S=cat.id==='loadcenter'?LCSH[k]||LCSH[L]:null;return S?`<th title="${esc(L)}">${S}</th>`:`<th>${esc(L)}</th>`}).join('')+(gnTbl?'':'<th>รูป</th>')+'</tr></thead>';
+ const gnTbl=cat.id==='generator',cols=cat.id==='ups'?upsCols():gnTbl?cat.list.filter(k=>!['f4','_add','_al'].includes(k)).concat('_upd'):cat.id==='loadcenter'?cat.list.filter(k=>!['_cp','_al'].includes(k)).concat('_upd'):cat.list;const thead='<thead><tr>'+(gnTbl?'':'<th>#</th>')+cols.map(k=>{const L=fm[k].l,S=cat.id==='loadcenter'?LCSH[k]||LCSH[L]:null;return S?`<th title="${esc(L)}">${S}</th>`:`<th>${esc(L)}</th>`}).join('')+(gnTbl?'':'<th>รูป</th>')+'</tr></thead>';
  let html='';
  map.forEach((arr,g)=>{
   if(sub)arr.sort((a,b)=>sub(a).localeCompare(sub(b),'th',{numeric:true}));
